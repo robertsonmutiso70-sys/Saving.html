@@ -1,0 +1,102 @@
+<script src="https://unpkg.com/intasend-inlinejs-sdk@3.0.4/build/intasend-inline.js"></script>
+
+<div style="font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 15px; min-height: 100vh; text-align: center;">
+    <div style="max-width: 400px; margin: auto; background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        
+        <p style="color: #888; font-size: 12px; margin-bottom: 5px; font-weight: bold; letter-spacing: 1px;">SAVINGS GOAL: KES 50,000</p>
+        <h1 id="display" style="font-size: 3rem; margin: 10px 0; color: #1a1a1a;">KES 0</h1>
+
+        <div style="width: 100%; height: 14px; background: #eee; border-radius: 20px; margin-bottom: 30px; overflow: hidden; border: 1px solid #e0e0e0;">
+            <div id="progress-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #27ae60, #2ecc71); transition: 1s ease-in-out;"></div>
+        </div>
+
+        <div style="background: #eef7ff; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #cce5ff;">
+            <b style="color: #007bff; font-size: 20px;">Robertson</b><br>
+            <input type="number" id="amt-r" placeholder="Amount" style="width: 90%; padding: 12px; margin: 15px 0; border: 1px solid #ced4da; border-radius: 10px; font-size: 16px;">
+            <button onclick="pay('Robertson', 'amt-r')" style="width: 100%; padding: 14px; background: #007bff; color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer;">Deposit via M-PESA</button>
+        </div>
+
+        <div style="background: #fdf2ff; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #f3e5f5;">
+            <b style="color: #9b59b6; font-size: 20px;">Blessings</b><br>
+            <input type="number" id="amt-b" placeholder="Amount" style="width: 90%; padding: 12px; margin: 15px 0; border: 1px solid #ced4da; border-radius: 10px; font-size: 16px;">
+            <button onclick="pay('Blessings', 'amt-b')" style="width: 100%; padding: 14px; background: #9b59b6; color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer;">Deposit via M-PESA</button>
+        </div>
+
+        <div style="text-align: left; padding: 15px; background: #f8f9fa; border-radius: 12px;">
+            <b style="color: #444; font-size: 14px;">Recent Savings:</b>
+            <div id="logs" style="margin-top: 10px; font-size: 14px; color: #666;"></div>
+        </div>
+        
+        <button onclick="resetApp()" style="margin-top: 30px; color: #bbb; background: none; border: none; font-size: 11px; text-decoration: underline; cursor: pointer;">Reset Display</button>
+    </div>
+</div>
+
+<script>
+    let total = 0;
+    const goal = 50000;
+
+    // YOUR LIVE INTASEND KEY
+    const intasend = new window.IntaSend({
+        publicAPIKey: "ISPubKey_live_8008090c-4c1f-4f68-a649-bec2b903ea95",
+        live: true 
+    });
+
+    window.onload = function() {
+        const savedTotal = localStorage.getItem('savings_total');
+        const savedLogs = localStorage.getItem('savings_logs');
+        if (savedTotal) {
+            total = Number(savedTotal);
+            document.getElementById('logs').innerHTML = savedLogs;
+            updateUI();
+        }
+    };
+
+    function pay(name, amtId) {
+        const amtInput = document.getElementById(amtId);
+        const amount = amtInput.value;
+
+        if (amount >= 10) {
+            intasend.run({
+                amount: amount,
+                currency: "KES",
+                label: "Savings for " + name
+            })
+            .on("COMPLETE", (results) => {
+                total += Number(amount);
+                
+                const logBox = document.getElementById('logs');
+                const item = document.createElement('div');
+                item.style.padding = "5px 0";
+                item.style.borderBottom = "1px solid #eee";
+                item.innerHTML = `✅ <b>${name}</b>: KES ${Number(amount).toLocaleString()}`;
+                logBox.prepend(item);
+
+                localStorage.setItem('savings_total', total);
+                localStorage.setItem('savings_logs', logBox.innerHTML);
+
+                updateUI();
+                amtInput.value = "";
+                alert("Success! Savings updated.");
+            })
+            .on("FAILED", () => {
+                alert("Payment cancelled or failed.");
+            });
+        } else {
+            alert("Minimum amount is KES 10");
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('display').innerText = "KES " + total.toLocaleString();
+        let percentage = (total / goal) * 100;
+        if (percentage > 100) percentage = 100;
+        document.getElementById('progress-fill').style.width = percentage + "%";
+    }
+
+    function resetApp() {
+        if(confirm("Clear history on this screen?")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+</script>
